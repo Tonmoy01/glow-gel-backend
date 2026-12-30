@@ -396,23 +396,23 @@ node_modules/.bin/prisma generate
 node_modules/.bin/prisma migrate status
 ```
 
-### Production domains: glowinggel.tech and admin.glowinggel.tech
+### Production domains: glowinggel.tech, admin.glowinggel.tech, and api.glowinggel.tech
 
-For the selected same-domain API topology, build the Astro site with:
+Build the Astro site to use the dedicated API subdomain:
 
 ```text
-PUBLIC_API_BASE_URL=https://glowinggel.tech
-PUBLIC_ORDER_URL=https://glowinggel.tech/api/orders
+PUBLIC_API_BASE_URL=https://api.glowinggel.tech
+PUBLIC_ORDER_URL=https://api.glowinggel.tech/api/orders
 ```
 
 See the frontend `.env.production.example` and this project’s `.env.production.example` for environment templates. Frontend `PUBLIC_*` values are embedded in the static build; rebuild after changing them. Keep `DATABASE_URL` and `JWT_SECRET` only in the backend host's protected environment settings.
 
-The hosting provider/CDN/reverse proxy must forward `https://glowinggel.tech/api/*` to the Express service on its internal port, preserve the `/api` prefix, and do so before applying the static frontend fallback. The `admin.glowinggel.tech` origin must be allowed in backend CORS. HTTPS is required in production for the refresh-token cookie. Configure `FRONTEND_URL=https://glowinggel.tech,https://admin.glowinggel.tech` with exact origins and no trailing slashes or paths. The current Astro admin routes are under `/admin/*`, so configure the admin hostname root to redirect/rewrite to `/admin/`.
+Attach `api.glowinggel.tech` to the Express service on internal port `5000`; preserve the `/api` prefix used by the Express routes. The browser origins `https://glowinggel.tech` and `https://admin.glowinggel.tech` must be allowed in backend CORS. HTTPS is required in production for the refresh-token cookie. Configure `FRONTEND_URL=https://glowinggel.tech,https://admin.glowinggel.tech` with exact origins and no trailing slashes or paths. The current Astro admin routes are under `/admin/*`, so configure the admin hostname root to redirect/rewrite to `/admin/`.
 
-Before deploying the backend, apply additive migrations using `prisma migrate deploy` (not `migrate dev` or `migrate reset`). Then verify `/api/health` and `/api/health/database` through `https://glowinggel.tech`. The exact proxy/rewrite configuration depends on the selected hosting provider and must be added there.
+Before deploying the backend, apply additive migrations using `prisma migrate deploy` (not `migrate dev` or `migrate reset`). Then verify `https://api.glowinggel.tech/api/health` and `https://api.glowinggel.tech/api/health/database`. Attach the API domain to the backend service on port `5000`.
 
 ### Dockploy Docker deployment
 
 Deploy the backend directory as its own Dockploy Dockerfile app using the [Dockerfile](./Dockerfile). It listens on port `5000`, runs `prisma migrate deploy` before starting Express, and includes a health check. Set `DATABASE_URL`, a unique strong `JWT_SECRET`, `NODE_ENV=production`, `PORT=5000`, and `FRONTEND_URL=https://glowinggel.tech,https://admin.glowinggel.tech` in Dockploy. Use a managed PostgreSQL database; the container does not include PostgreSQL.
 
-In Dockploy, route host `glowinggel.tech` with path prefix `/api` to this backend app on port `5000`, with higher priority than the frontend's root-domain route. Preserve the `/api` prefix. Do not configure this backend route for the admin subdomain.
+In Dockploy, attach the domain `api.glowinggel.tech` to this backend app on port `5000`. Do not attach the public or admin frontend domains to the backend.
