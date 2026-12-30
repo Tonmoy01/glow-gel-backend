@@ -416,3 +416,5 @@ Before deploying the backend, apply additive migrations using `prisma migrate de
 Deploy the backend directory as its own Dockploy Dockerfile app using the [Dockerfile](./Dockerfile). It listens on port `5000`, runs `prisma migrate deploy` before starting Express, and includes a health check. Set `DATABASE_URL`, a unique strong `JWT_SECRET`, `NODE_ENV=production`, `PORT=5000`, and `FRONTEND_URL=https://glowinggel.tech,https://admin.glowinggel.tech` in Dockploy. Use a managed PostgreSQL database; the container does not include PostgreSQL.
 
 In Dockploy, attach the domain `api.glowinggel.tech` to this backend app on port `5000`. Do not attach the public or admin frontend domains to the backend.
+
+`DATABASE_URL` must be configured as a backend runtime environment variable/secret in Dockploy before deployment. The `.env.production.example` file is only a template; Prisma does not automatically load it. The container runs `prisma migrate deploy` at startup and exits if the database URL is missing or migrations fail, which leaves the API unavailable and can result in a gateway 502. Never put this database URL in the Astro frontend.
